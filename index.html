@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Three Rivers Metagenomics — Visualizations</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+         max-width: 900px; margin: 40px auto; padding: 0 20px; background: #f8f9fa;
+         color: #222; line-height: 1.6; }
+  h1 { border-bottom: 3px solid #2196f3; padding-bottom: 10px; }
+  h2 { margin-top: 50px; color: #1565c0; }
+  .plot { text-align: center; margin: 30px 0; }
+  .plot img { max-width: 100%; border: 1px solid #ccc; border-radius: 6px;
+              box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+  .explain { background: #fff; border-left: 4px solid #2196f3; padding: 12px 18px;
+             margin: 12px 0; border-radius: 4px; }
+  .takeaway { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 18px;
+              margin: 12px 0; border-radius: 4px; }
+  .extra { font-size: 0.9em; color: #555; margin-top: 8px; }
+  code { background: #eee; padding: 1px 5px; border-radius: 3px; font-size: 0.95em; }
+  a { color: #1565c0; }
+</style>
+</head>
+<body>
+
+<h1>Three Rivers Metagenomics — Visualizations</h1>
+
+<p>
+  Data: 49 samples collected across <strong>4 seasons</strong>
+  (Spring, Summer, Fall, Winter) at <strong>6 river locations</strong>
+  (Allegheny, Braddock, Control, Monongahela, Neville, Sharpsburg).
+  Each sample is a frequency map of DNA sequences → species counts.
+</p>
+
+<!-- ================================================================== -->
+<h2>1. Richness by Season</h2>
+<div class="plot">
+  <img src="plots/01_richness_by_season.png" alt="Richness by Season">
+</div>
+<div class="explain">
+  <strong>What this shows:</strong> Each box represents all samples from one season.
+  The line inside the box is the median; the box spans the middle 50% of values;
+  whiskers show the range. Dots beyond whiskers are outliers.
+</div>
+<div class="takeaway">
+  <strong>What to look for:</strong> Fall has the most data (18 samples) and the
+  highest richness values (median ~80). Summer and Winter have fewer species.
+  Spring sits in the middle. A high box means that season supports more
+  distinct species. Widely spread boxes mean the richness varies a lot between
+  replicate samples.
+</div>
+<div class="extra">
+  <strong>Code note:</strong> We call <code>richness()</code> on each sample's
+  frequency map, group the results by season, then call
+  <code>ax.boxplot()</code> .
+</div>
+
+<!-- ================================================================== -->
+<h2>2. Richness by Location</h2>
+<div class="plot">
+  <img src="plots/02_richness_by_location.png" alt="Richness by Location">
+</div>
+<div class="explain">
+  <strong>What this shows:</strong> Same idea, but grouped by river location.
+  Control has the widest spread — some control samples have very high richness,
+  others are moderate.
+</div>
+<div class="takeaway">
+  <strong>What to look for:</strong> Which locations consistently have more
+  species? Sharpsburg and Monongahela are relatively consistent.
+  Control has high variance — this is expected because Control samples were
+  taken at different times/seasons.
+</div>
+
+<!-- ================================================================== -->
+<h2>3. Simpson's Index by Season</h2>
+<div class="plot">
+  <img src="plots/03_simpson_by_season.png" alt="Simpson by Season">
+</div>
+<div class="explain">
+  <strong>What this shows:</strong> Simpson's index measures
+  <em>evenness</em> — how evenly individuals are spread across species.
+  <strong>Lower values = more even</strong> (no single species dominates).
+  Higher values mean one or a few species are taking over.
+</div>
+<div class="takeaway">
+  <strong>What to look for:</strong> Fall has the highest median Simpson (~0.06)
+  and the widest spread (0.03–0.14). This means fall communities are the most
+  uneven — some sites have clear dominant species. Winter has the lowest
+  Simpson values, meaning winter communities are more evenly distributed.
+</div>
+<div class="extra">
+  <strong>Code note:</strong> <code>simpsons_index()</code> computes
+  &Sigma;(n/N)&sup2; for each frequency map, where n = count of one species
+  and N = total individuals.
+</div>
+
+<!-- ================================================================== -->
+<h2>4. Simpson's Index by Location</h2>
+<div class="plot">
+  <img src="plots/04_simpson_by_location.png" alt="Simpson by Location">
+</div>
+<div class="explain">
+  <strong>What this shows:</strong> Evenness broken down by sampling location.
+</div>
+<div class="takeaway">
+  <strong>What to look for:</strong> Braddock and Control have the highest
+  Simpson values (some samples dominated by a few species). Sharpsburg has the
+  lowest values (most evenly distributed communities). This could mean
+  Sharpsburg has more stable / mature ecosystems while Braddock has more
+  disturbed ones.
+</div>
+
+<!-- ================================================================== -->
+<h2>5. Richness vs. Simpson (Alpha Diversity Summary)</h2>
+<div class="plot">
+  <img src="plots/05_richness_vs_simpson.png" alt="Richness vs Simpson">
+</div>
+<div class="explain">
+  <strong>What this shows:</strong> Each dot is one sample. The x-axis is
+  richness (how many species?); the y-axis is Simpson (how even are they?).
+  Dots are colored by season.
+</div>
+<div class="takeaway">
+  <strong>What to look for:</strong>
+  <ul>
+    <li><strong>No strong correlation</strong> — high richness does not
+        guarantee evenness, and low richness doesn't mean unevenness.</li>
+    <li>Winter samples (blue) cluster in the lower-left: fewer species,
+        but moderate evenness.</li>
+    <li>Fall samples (red) span a wide range: some have both high richness
+        and low Simpson (top-left = diverse <em>and</em> even), others have
+        high richness and high Simpson (top = diverse but dominated).
+    </li>
+  </ul>
+</div>
+<div class="extra">
+  <strong>Code note:</strong> Simple <code>ax.scatter()</code> with a loop over
+  seasons to assign colors. The two metrics are computed independently per
+  sample and then plotted against each other.
+</div>
+
+<!-- ================================================================== -->
+<h2>6. PCoA Ordination (Beta Diversity)</h2>
+<div class="plot">
+  <img src="plots/06_pcoa_by_season.png" alt="PCoA by season">
+</div>
+<div class="explain">
+  <strong>What this shows:</strong> This is the most important beta-diversity
+  plot. We take the 49&times;49 Bray-Curtis distance matrix (how different
+  is every pair of communities?) and <em>project</em> it down to 2D using
+  Principal Coordinate Analysis (PCoA). Samples that are close together
+  have similar species composition; samples far apart are very different.
+</div>
+<div class="takeaway">
+  <strong>What to look for:</strong>
+  <ul>
+    <li><strong>Season is a strong driver:</strong> Fall samples (red) form
+        a distinct cloud on the right. Winter (blue) groups on the left.
+        Summer and Spring overlap in the middle.</li>
+    <li>If seasons were clearly separated, that means season is the main
+        factor shaping community composition.</li>
+    <li>The axis labels show how much variation each axis captures (e.g.
+        "PCo 1 (XX%)"). Higher percentages mean the 2D plot is a good
+        representation of the true distances.</li>
+  </ul>
+</div>
+<div class="extra">
+  <strong>Code note:</strong> PCoA (metric MDS) is implemented from scratch:
+  square the distances, double-center the matrix with
+  <strong>B = -0.5 &times; J &times; D&sup2; &times; J</strong>, then
+  eigendecompose and take the top 2 eigenvectors scaled by sqrt(eigenvalues).
+</div>
+
+<!-- ================================================================== -->
+<h2>7. Clustered Heatmap (Bray-Curtis Distances)</h2>
+<div class="plot">
+  <img src="plots/07_clustered_heatmap.png" alt="Clustered Heatmap">
+</div>
+<div class="explain">
+  <strong>What this shows:</strong> A 49&times;49 grid of Bray-Curtis
+  distances. Each cell (i, j) is the distance between sample i and sample j.
+  Dark = similar (distance ~0), light/yellow = very different (distance ~1).
+  The diagonal is always 0 (a sample compared to itself).
+  Rows and columns are reordered by <em>hierarchical clustering</em> so that
+  similar samples appear next to each other.
+</div>
+<div class="takeaway">
+  <strong>What to look for:</strong>
+  <ul>
+    <li><strong>Dark blocks along the diagonal:</strong> groups of samples
+        that are very similar to each other. Look at the labels — do they
+        share the same season? Same location?</li>
+    <li><strong>Off-diagonal dark blocks:</strong> two distinct groups that
+        happen to be similar (e.g. Summer and Spring at the same location).</li>
+    <li><strong>Light off-diagonal areas:</strong> groups that are very
+        different from each other (e.g. Winter vs. Fall).</li>
+  </ul>
+</div>
+<div class="extra">
+  <strong>Code note:</strong> We flatten the upper triangle of the matrix
+  with <code>squareform()</code>, feed it to <code>linkage(method="average")</code>
+  for hierarchical clustering, then use the leaf order from the dendrogram to
+  reorder the matrix rows/columns before drawing with <code>imshow()</code>.
+</div>
+
+<!-- ================================================================== -->
+<h2>8. PCoA of Jaccard Distances (Presence / Absence)</h2>
+<div class="plot">
+  <img src="plots/jaccard_pcoa.png" alt="Jaccard PCoA">
+</div>
+<div class="explain">
+  <strong>What this shows:</strong> The same PCoA ordination technique as plot 6,
+  but using <strong>Jaccard distance</strong> instead of Bray-Curtis. Jaccard
+  considers only <em>presence/absence</em> of species — it asks "are the same
+  species present in both samples?" regardless of how abundant each species is.
+</div>
+<div class="takeaway">
+  <strong>What to look for:</strong>
+  <ul>
+    <li><strong>Jaccard vs. Bray-Curtis clustering:</strong> Compare this plot
+        with the Bray-Curtis PCoA (plot 9). If the patterns look similar, then
+        species turnover and abundance shifts are telling the same story. If they
+        differ, one driver (presence/absence vs. abundance) is more influential.</li>
+    <li><strong>Tighter clusters in Jaccard</strong> would mean that samples
+        within a season share the same species (even if at different abundances).</li>
+    <li><strong>More spread in Jaccard</strong> means that within a season,
+        completely different species are present at different sites.</li>
+  </ul>
+</div>
+<div class="extra">
+  <strong>Code note:</strong> The <code>jaccard_distance()</code> function
+  uses <code>1 - sum_of_minima / sum_of_maxima</code> across the two
+  frequency maps. It ignores absolute abundance and only cares about
+  shared vs. unique species.
+</div>
+
+<!-- ================================================================== -->
+<h2>9. PCoA of Bray-Curtis Distances (Abundance-Weighted)</h2>
+<div class="plot">
+  <img src="plots/bray_curtis_pcoa.png" alt="Bray-Curtis PCoA">
+</div>
+<div class="explain">
+  <strong>What this shows:</strong> PCoA of the <strong>Bray-Curtis distance</strong>
+  matrix. Bray-Curtis is abundance-weighted — two samples are similar not only if
+  they share species, but if those species occur in <em>similar proportions</em>.
+  A dominant species in one sample that is rare in another will push them apart.
+</div>
+<div class="takeaway">
+  <strong>What to look for:</strong>
+  <ul>
+    <li>Bray-Curtis captures both <em>turnover</em> (different species) and
+        <em>dominance shifts</em> (same species, different abundances).</li>
+    <li>If Bray-Curtis shows stronger seasonal separation than Jaccard, it means
+        abundance changes across seasons are more dramatic than species turnover.</li>
+    <li>The percentage labels on axes tell you how well the 2D projection
+        represents the full distance matrix — higher is better.</li>
+  </ul>
+</div>
+<div class="extra">
+  <strong>Code note:</strong> <code>bray_curtis_distance()</code> computes
+  <code>1 - sum_of_minima / average(s1_total, s2_total)</code>. This
+  normalizes by the average sample size, making it robust to different
+  sequencing depths.
+</div>
+
+<!-- ================================================================== -->
+<h2>10. Beta Diversity: Jaccard vs. Bray-Curtis (Side-by-Side)</h2>
+<div class="plot">
+  <img src="plots/beta_diversity_comparison.png" alt="Beta Diversity Comparison">
+</div>
+<div class="explain">
+  <strong>What this shows:</strong> The two PCoA plots side by side — Jaccard on
+  the left (presence/absence), Bray-Curtis on the right (abundance-weighted).
+  This makes it easy to directly compare how the two distance metrics group
+  your samples.
+</div>
+<div class="takeaway">
+  <strong>Key comparison questions:</strong>
+  <ul>
+    <li>Do the same seasons cluster together in both plots?</li>
+    <li>Is one metric better at separating seasons?</li>
+    <li>Do any individual samples shift position dramatically between the two
+        metrics? If so, that sample's community differs mainly in
+        <em>abundance</em> of shared species rather than species identity.</li>
+    <li>Which metric explains more variance on the first two axes (check the
+        percentage labels)?</li>
+  </ul>
+</div>
+<div class="extra">
+  <strong>Code note:</strong> Run <code>python3 plot_beta_diversity.py</code>
+  to regenerate these three plots. The script computes both distance matrices
+  using <code>beta_diversity_matrix()</code> and then runs the same PCoA
+  function on each.
+</div>
+
+<!-- ================================================================== -->
+<h2>How to re-generate the plots</h2>
+<p>
+  <strong>Alpha diversity &amp; original beta diversity (plots 1–7):</strong>
+  <br><code>python3 plot_metagenomics.py</code>
+</p>
+<p>
+  <strong>Jaccard &amp; Bray-Curtis PCoA comparison (plots 8–10):</strong>
+  <br><code>python3 plot_beta_diversity.py</code>
+</p>
+<p>Then refresh this page to see the updated images.</p>
+
+<h2>What each line of <code>plot_metagenomics.py</code> does</h2>
+<p>
+  The script is fully commented. In short:
+</p>
+<ol>
+  <li><strong>Load data</strong> — read all 49 frequency maps from
+      <code>Data/2019_Samples/</code> using <code>io_python</code>.</li>
+  <li><strong>Compute alpha diversity</strong> — call
+      <code>richness_map()</code> and <code>simpsons_map()</code>.</li>
+  <li><strong>Parse sample names</strong> — split <code>"Fall_Allegheny_1"</code>
+      into season <code>"Fall"</code> and location <code>"Allegheny"</code>.</li>
+  <li><strong>Compute beta diversity</strong> — call
+      <code>beta_diversity_matrix()</code> for the full Bray-Curtis matrix.</li>
+  <li><strong>Draw 7 plots</strong> using <code>matplotlib</code> and
+      <code>scipy</code>, saving each as a PNG in <code>plots/</code>.</li>
+</ol>
+
+</body>
+</html>
