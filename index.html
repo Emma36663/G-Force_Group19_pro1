@@ -13,13 +13,6 @@
   .plot { text-align: center; margin: 30px 0; }
   .plot img { max-width: 100%; border: 1px solid #ccc; border-radius: 6px;
               box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
-  .explain { background: #fff; border-left: 4px solid #2196f3; padding: 12px 18px;
-             margin: 12px 0; border-radius: 4px; }
-  .takeaway { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 12px 18px;
-              margin: 12px 0; border-radius: 4px; }
-  .extra { font-size: 0.9em; color: #555; margin-top: 8px; }
-  code { background: #eee; padding: 1px 5px; border-radius: 3px; font-size: 0.95em; }
-  a { color: #1565c0; }
 </style>
 </head>
 <body>
@@ -30,137 +23,30 @@
   Data: 49 samples collected across <strong>4 seasons</strong>
   (Spring, Summer, Fall, Winter) at <strong>6 river locations</strong>
   (Allegheny, Braddock, Control, Monongahela, Neville, Sharpsburg).
-  Each sample is a frequency map of DNA sequences → species counts.
 </p>
 
-<!-- ================================================================== -->
 <h2>1. Bray-Curtis Heatmap</h2>
 <div class="plot">
   <img src="plots/01_braycurtis_heatmap.png" alt="Bray-Curtis Heatmap">
 </div>
-<div class="explain">
-  <strong>What this shows:</strong> A 49&times;49 grid of Bray-Curtis
-  distances. Each cell (i, j) is the distance between sample i and sample j.
-  Dark = similar (distance ~0), light/yellow = very different (distance ~1).
-  The diagonal is always 0 (a sample compared to itself).
-  Rows and columns are reordered by <em>hierarchical clustering</em> so that
-  similar samples appear next to each other.
-</div>
-<div class="takeaway">
-  <strong>What to look for:</strong>
-  <ul>
-    <li><strong>Dark blocks along the diagonal:</strong> groups of samples
-        that are very similar to each other. Look at the labels — do they
-        share the same season? Same location?</li>
-    <li><strong>Light off-diagonal areas:</strong> groups that are very
-        different from each other (e.g. Winter vs. Fall).</li>
-  </ul>
-</div>
-<div class="extra">
-  <strong>Code note:</strong> <code>squareform()</code> → <code>linkage(method="average")</code>
-  → reorder matrix → <code>imshow()</code>.
-  Bray-Curtis accounts for <em>abundance</em> — two samples with the same
-  species but very different counts will still show a distance.
-</div>
 
-<!-- ================================================================== -->
 <h2>2. Jaccard Heatmap</h2>
 <div class="plot">
   <img src="plots/02_jaccard_heatmap.png" alt="Jaccard Heatmap">
 </div>
-<div class="explain">
-  <strong>What this shows:</strong> Same layout as the Bray-Curtis heatmap,
-  but using <strong>Jaccard distance</strong>. Jaccard only cares about
-  <em>presence / absence</em> — it ignores how many times each species appears.
-</div>
-<div class="takeaway">
-  <strong>What to look for:</strong> Compare the clustering patterns with the
-  Bray-Curtis heatmap.
-  <ul>
-    <li>If the block structure is <strong>similar</strong>, then presence/absence
-        and abundance tell the same story.</li>
-    <li>If they <strong>differ</strong>, abundance matters — some samples
-        share the same species but at very different proportions.</li>
-  </ul>
-</div>
 
-<!-- ================================================================== -->
-<h2>3. UMAP Ordination (Beta Diversity + Alpha Diversity)</h2>
+<h2>3. UMAP Ordination</h2>
 <div class="plot">
   <img src="plots/03_umap.png" alt="UMAP ordination">
 </div>
-<div class="explain">
-  <strong>What this shows:</strong> UMAP compresses the 49&times;49 distance
-  matrix into 2D while preserving local neighborhood structure. Each dot is
-  one sample, colored by season.
-  <strong>Dot size = richness</strong> (number of distinct species) —
-  larger dots mean more species in that sample.
-  Left panel uses Jaccard distance (presence/absence); right panel uses
-  Bray-Curtis (abundance-weighted).
-</div>
-<div class="takeaway">
-  <strong>What to look for:</strong>
-  <ul>
-    <li><strong>Season clustering:</strong> Are samples from the same season
-        grouping together? This tells you if season drives community
-        composition.</li>
-    <li><strong>Jaccard vs. Bray-Curtis:</strong> Do the two panels look
-        similar? If not, abundance patterns (Bray-Curtis) differ from simple
-        presence/absence (Jaccard).</li>
-    <li><strong>Dot size:</strong> Big dots = high richness. Look for
-        clusters of large dots — those are high-diversity communities
-        that are compositionally similar.</li>
-  </ul>
-</div>
-<div class="extra">
-  <strong>Code note:</strong> <code>umap.UMAP(metric="precomputed")</code>
-  takes the distance matrix directly. Alpha diversity (richness) is mapped to
-  <code>s</code> (marker size) in <code>ax.scatter()</code>.
-</div>
 
-<!-- ================================================================== -->
 <h2>4. Simpson's Index by Season</h2>
 <div class="plot">
   <img src="plots/04_simpson_by_season.png" alt="Simpson by Season">
 </div>
-<div class="explain">
-  <strong>What this shows:</strong> Simpson's index measures
-  <em>evenness</em> — how evenly individuals are spread across species.
-  <strong>Lower values = more even</strong> (no single species dominates).
-  Higher values mean one or a few species are taking over.
-</div>
-<div class="takeaway">
-  <strong>What to look for:</strong> Which seasons have the most uneven
-  communities (one species dominating)? Which have the most evenly
-  distributed communities? Large spread means evenness varies a lot
-  between sites sampled in that season.
-</div>
-<div class="extra">
-  <strong>Code note:</strong> <code>simpsons_map()</code> computes
-  &Sigma;(n/N)&sup2; for each frequency map, then grouped by season
-  and drawn with <code>ax.boxplot()</code>.
-</div>
 
-<!-- ================================================================== -->
-<h2>How to re-generate the plots</h2>
-<p>
-  <code>python3 plot_metagenomics.py</code>
-</p>
-<p>Then refresh this page to see the updated images.</p>
-
-<h2>How the data is processed</h2>
-<ol>
-  <li><strong>Load data</strong> — read all 49 frequency maps from
-      <code>Data/2019_Samples/</code>.</li>
-  <li><strong>Compute alpha diversity</strong> — <code>richness_map()</code>
-      for marker size on UMAP.</li>
-  <li><strong>Compute beta diversity</strong> — <code>beta_diversity_matrix()</code>
-      for both Jaccard and Bray-Curtis distance matrices.</li>
-  <li><strong>Draw heatmaps</strong> — hierarchical clustering +
-      <code>imshow()</code> for each distance metric.</li>
-  <li><strong>Draw UMAP</strong> — <code>umap.UMAP(metric="precomputed")</code>
-      for 2D embedding, side-by-side Jaccard / Bray-Curtis.</li>
-</ol>
+<h2>Regenerate</h2>
+<p><code>python3 plot_metagenomics.py</code></p>
 
 </body>
 </html>
