@@ -1,0 +1,42 @@
+#!/bin/bash
+# ======================================================
+# TDD Pre-Commit Hook — Three Rivers Metagenomics
+# ======================================================
+# Runs ALL tests before allowing any commit.
+# If tests fail, the commit is BLOCKED.
+# ======================================================
+
+set -e
+
+echo ""
+echo "=============================================="
+echo "  TDD Gate — Running all tests before commit"
+echo "=============================================="
+echo ""
+
+# Ensure we're in the project root
+cd "$(git rev-parse --show-toplevel)"
+
+# Add modules to path for imports
+export PYTHONPATH="modules:$PYTHONPATH"
+
+# Run all tests
+python -m pytest tests/ -v --tb=short
+
+EXIT_CODE=$?
+
+echo ""
+if [ $EXIT_CODE -eq 0 ]; then
+    echo "=============================================="
+    echo "  All tests passed. Commit allowed."
+    echo "=============================================="
+    echo ""
+    exit 0
+else
+    echo "=============================================="
+    echo "  COMMIT BLOCKED — $EXIT_CODE test(s) failed."
+    echo "  Fix the errors and try again."
+    echo "=============================================="
+    echo ""
+    exit 1
+fi

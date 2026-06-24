@@ -1,14 +1,21 @@
-from helperFunctions import jaccard_distance, bray_curtis_distance
+"""
+04 — Beta 多样性 / Beta Diversity
+==================================
+Computes pairwise distance matrices between all samples using
+either Jaccard (presence/absence) or Bray-Curtis (abundance) distance.
+"""
+from p02_diversity_metrics import jaccard_distance, bray_curtis_distance
 
 
-def beta_diversity_matrix(all_maps: dict[str, dict[str, int]], distance_metric: str) -> tuple[list[str], list[list[float]]]:
+def beta_diversity_matrix(
+    all_maps: dict[str, dict[str, int]],
+    distance_metric: str
+) -> tuple[list[str], list[list[float]]]:
     """
-    Multiple Beta Diversity Problem.
-
     Takes a map of frequency maps along with a distance metric ("Bray-Curtis"
     or "Jaccard") and returns a sorted list of the sample names, along with a
     distance matrix whose (i, j) entry is the distance between sample i and
-    sample j using the chosen metric.
+    sample j.
 
     Parameters:
     - all_maps: dict[str, dict[str, int]]
@@ -20,16 +27,13 @@ def beta_diversity_matrix(all_maps: dict[str, dict[str, int]], distance_metric: 
     names = sorted(all_maps.keys())
     n = len(names)
 
-    # Initialize an n x n matrix of zeros
     matrix: list[list[float]] = [[0.0] * n for _ in range(n)]
 
-    # Choose the distance function based on the metric name
     if distance_metric == "Bray-Curtis":
         distance_fn = bray_curtis_distance
     else:
         distance_fn = jaccard_distance
 
-    # Compute pairwise distances (only for i < j, fill symmetrically)
     for i in range(n):
         for j in range(i + 1, n):
             name_i = names[i]

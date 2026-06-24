@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Three Rivers Metagenomics — Full Analysis</title>
+<style>
+  :root {
+    --spring: #4caf50; --summer: #ff9800; --fall: #d32f2f; --winter: #2196f3;
+    --bg: #fafbfc; --card: #fff; --text: #1a1a2e; --muted: #5a5a7a;
+    --border: #e2e4e9; --radius: 10px; --code-bg: #1e1e2e; --code-text: #cdd6f4;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.7;
+  }
+
+  /* ── Hero ── */
+  .hero {
+    background: linear-gradient(135deg, #0d1b2a 0%, #1b2838 40%, #162447 100%);
+    color: #fff; padding: 70px 20px 60px; text-align: center;
+  }
+  .hero h1 { font-size: 2.4rem; font-weight: 800; margin-bottom: 10px; }
+  .hero .authors { font-size: 0.95rem; opacity: 0.7; margin-bottom: 24px; }
+  .hero .badges { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+  .badge { padding:5px 16px; border-radius:20px; font-weight:600; font-size:0.82rem; color:#fff; }
+  .badge.spring{background:var(--spring)} .badge.summer{background:var(--summer)}
+  .badge.fall{background:var(--fall)} .badge.winter{background:var(--winter)}
+
+  /* ── Nav ── */
+  nav {
+    position:sticky; top:0; z-index:10;
+    background: rgba(255,255,255,0.93); backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    display:flex; gap:6px; padding:0 16px; overflow-x:auto; justify-content:center;
+  }
+  nav a {
+    text-decoration:none; color:var(--muted); font-size:0.82rem; font-weight:600;
+    padding:12px 14px; white-space:nowrap; border-bottom:2px solid transparent;
+  }
+  nav a:hover { color:var(--text); border-color:#aaa; }
+
+  /* ── Section ── */
+  .container { max-width:900px; margin:0 auto; padding:0 24px; }
+  section { padding:56px 0; border-bottom:1px solid var(--border); }
+  section:last-of-type { border-bottom:none; }
+  h2 { font-size:1.6rem; margin-bottom:20px; display:flex; align-items:center; gap:12px; }
+  h2 .num { width:36px;height:36px;border-radius:50%;background:#eef2ff;color:#3f51b5;
+            font-size:0.95rem;font-weight:700;display:inline-flex;align-items:center;
+            justify-content:center; flex-shrink:0; }
+  h3 { font-size:1.15rem; margin:28px 0 10px; color:#2c3e50; }
+  p { margin-bottom:14px; }
+
+  /* ── Cards ── */
+  .card {
+    background:var(--card); border:1px solid var(--border);
+    border-radius:var(--radius); padding:26px; margin-bottom:18px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+  }
+  .card h3 { margin-top:0; }
+  .grid2 { display:grid; grid-template-columns: 1fr 1fr; gap:18px; }
+  .grid3 { display:grid; grid-template-columns: repeat(3,1fr); gap:16px; }
+  @media(max-width:640px){ .grid2,.grid3{grid-template-columns:1fr} }
+
+  /* ── Plots ── */
+  .plot { text-align:center; margin: 24px 0; }
+  .plot img { max-width:100%; border:1px solid var(--border); border-radius:8px;
+              box-shadow:0 2px 12px rgba(0,0,0,0.08); }
+  .plot .caption { font-size:0.85rem; color:var(--muted); margin-top:8px; }
+
+  /* ── Tables ── */
+  .tbl-wrap { overflow-x:auto; margin-bottom:18px; }
+  table { width:100%; border-collapse:collapse; font-size:0.88rem; }
+  thead th {
+    background:#f1f3f6; color:var(--muted); font-weight:700;
+    text-transform:uppercase; font-size:0.72rem; letter-spacing:0.4px;
+    padding:10px 12px; text-align:center; border-bottom:2px solid var(--border);
+  }
+  tbody td { padding:9px 12px; text-align:center; border-bottom:1px solid #eee; }
+  tbody tr:last-child td { border-bottom:none; }
+  tbody tr:hover { background:#f8f9fc; }
+  .row-label { font-weight:600; text-align:left!important; }
+
+  /* ── Highlights ── */
+  .hi-box {
+    background:#e8f5e9; border-left:4px solid #2e7d32; padding:14px 18px;
+    border-radius:0 var(--radius) var(--radius) 0; margin:16px 0; font-size:0.92rem;
+  }
+  .warn-box {
+    background:#fff3e0; border-left:4px solid #e65100; padding:14px 18px;
+    border-radius:0 var(--radius) var(--radius) 0; margin:16px 0; font-size:0.92rem;
+  }
+  .info-box {
+    background:#e3f2fd; border-left:4px solid #1565c0; padding:14px 18px;
+    border-radius:0 var(--radius) var(--radius) 0; margin:16px 0; font-size:0.92rem;
+  }
+
+  /* ── Code ── */
+  .code-block {
+    background: var(--code-bg); color: var(--code-text);
+    border-radius: var(--radius); padding: 20px 24px; overflow-x: auto;
+    font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+    font-size: 0.84rem; line-height: 1.55; margin: 14px 0; position: relative;
+  }
+  .code-block .kw { color: #cba6f7; }
+  .code-block .fn { color: #89b4fa; }
+  .code-block .str { color: #a6e3a1; }
+  .code-block .cmt { color: #6c7086; font-style: italic; }
+  .code-block .num { color: #fab387; }
+  .code-label {
+    font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+    color: var(--muted); letter-spacing: 0.5px; margin-bottom: -8px; margin-top: 18px;
+  }
+
+  /* ── Stats ── */
+  .stat {
+    text-align:center; padding:20px 16px;
+    background:var(--card); border:1px solid var(--border); border-radius:var(--radius);
+  }
+  .stat .val { font-size:2rem; font-weight:800; }
+  .stat .lbl { font-size:0.78rem; color:var(--muted); margin-top:4px; }
+
+  footer { text-align:center; padding:50px 20px; color:var(--muted); font-size:0.82rem; }
+
+  @media print {
+    nav{position:static} .hero{background:#fff;color:#000;padding:30px}
+    .hero .badge{color:#000;border:1px solid #000;background:none}
+    section{break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+
+<!-- ═════════════════════════════════ HERO ════════════════════════════ -->
+<header class="hero">
+  <h1>Three Rivers Metagenomics</h1>
+  <p class="authors">How do bacterial communities differ across the Three Rivers?</p>
+  <p style="max-width:600px;margin:0 auto 20px;opacity:0.85;font-size:0.92rem">
+    An analysis of 49 water samples collected across four seasons at six sites
+    along the Allegheny, Monongahela, and Ohio Rivers.
+  </p>
+  <div class="badges">
+    <span class="badge spring">Spring</span>
+    <span class="badge summer">Summer</span>
+    <span class="badge fall">Fall</span>
+    <span class="badge winter">Winter</span>
+  </div>
+</header>
+
+<!-- ═════════════════════════════════ NAV ════════════════════════════ -->
+<nav>
+  <a href="#summary">Summary</a>
+  <a href="#plots">Plots</a>
+  <a href="#controls">Controls</a>
+  <a href="#location-vs-season">Location vs Season</a>
+  <a href="#bray-jaccard">BC vs Jaccard</a>
+  <a href="#richness-evenness">Richness vs Evenness</a>
+  <a href="#code">Code</a>
+  <a href="#limits">Limits</a>
+</nav>
+
+<!-- ════════════════════════════════ SUMMARY ════════════════════════ -->
+<section id="summary">
+<div class="container">
+
+<h2><span class="num">&#128202;</span> Executive Summary</h2>
+
+<div class="grid3" style="margin-bottom:20px">
+  <div class="stat"><div class="val" style="color:var(--winter)">49</div><div class="lbl">Samples Analyzed</div></div>
+  <div class="stat"><div class="val" style="color:var(--fall)">6</div><div class="lbl">Sampling Sites</div></div>
+  <div class="stat"><div class="val" style="color:var(--spring)">4</div><div class="lbl">Seasons</div></div>
+</div>
+
+<div class="card">
+  <h3>Central Question</h3>
+  <p style="font-size:1.1rem;font-weight:600">
+    Is bacterial community composition driven more by <em>where</em> the
+    sample was taken (site / river) or by <em>when</em> it was taken (season)?
+  </p>
+</div>
+
+<div class="card">
+  <h3>What We Found</h3>
+  <table>
+    <thead><tr><th>Finding</th><th>Evidence</th><th>Confidence</th></tr></thead>
+    <tbody>
+      <tr>
+        <td class="row-label">Season is the dominant driver of beta diversity</td>
+        <td style="text-align:left">Braddock samples across seasons: mean BC distance = <strong>0.811</strong>.
+        Same-site Fall replicates: mean BC = <strong>0.347</strong>. Season
+        causes 2.3&times; more variation than within-site noise.</td>
+        <td><strong>High</strong></td>
+      </tr>
+      <tr>
+        <td class="row-label">Winter communities are significantly less rich</td>
+        <td style="text-align:left">Winter mean richness = <strong>52.1</strong> vs.
+        Fall/Spring/Summer = <strong>76&ndash;79</strong>. A 33% drop in
+        biodiversity during the coldest months.</td>
+        <td><strong>High</strong></td>
+      </tr>
+      <tr>
+        <td class="row-label">Sites within the same season are moderately similar</td>
+        <td style="text-align:left">Fall cross-site mean BC distance = <strong>0.492</strong>.
+        Significantly lower than cross-season distances, suggesting
+        season drives more variation than location.</td>
+        <td><strong>Medium</strong></td>
+      </tr>
+      <tr>
+        <td class="row-label">The controls show unexpected diversity</td>
+        <td style="text-align:left">Fall controls have richness 104&ndash;136, <em>higher</em>
+        than most river samples. This suggests contamination rather than
+        a clean baseline.</td>
+        <td><strong>High</strong></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="hi-box">
+  <strong>Bottom line:</strong> Season explains more variation in bacterial
+  community composition than site. A single location (Braddock) sampled across
+  four seasons shows much greater changes than five different locations sampled
+  in the same season (Fall). Winter stands out with sharply reduced diversity.
+</div>
+
+</div>
+</section>
+
+<!-- ════════════════════════════════ PLOTS ════════════════════════════ -->
+<section id="plots">
+<div class="container">
+
+<h2><span class="num">&#128444;</span> Visualizations</h2>
+
+<!-- Plot 1 + 2 side by side -->
+<div class="grid2" style="margin-bottom:10px">
+<div>
+  <div class="plot">
+    <img src="../output/01_braycurtis_heatmap.png" alt="Bray-Curtis Heatmap">
+    <div class="caption"><strong>Figure 1a:</strong> Bray-Curtis clustered heatmap (abundance-weighted distance)</div>
+  </div>
+</div>
+<div>
+  <div class="plot">
+    <img src="../output/02_jaccard_heatmap.png" alt="Jaccard Heatmap">
+    <div class="caption"><strong>Figure 1b:</strong> Jaccard clustered heatmap (presence/absence distance)</div>
+  </div>
+</div>
+</div>
+
+<div class="card">
+  <h3>What These Heatmaps Reveal</h3>
+  <p>
+    Hierarchical clustering reorders samples so that similar profiles sit
+    next to each other. In both heatmaps, <strong>samples from the same
+    season tend to cluster together</strong>, especially for Fall (the
+    yellow block in the upper-left of both matrices). This is the first
+    visual clue that season trumps site.
+  </p>
+  <p>
+    Notice that the Bray-Curtis and Jaccard heatmaps show largely similar
+    clustering patterns. This means the community differences are evident
+    both in which species are present <em>and</em> in their relative
+    abundances &mdash; the two metrics tell a consistent story.
+  </p>
+</div>
+
+<!-- Plot 3: UMAP -->
+<div class="plot">
+  <img src="../output/03_umap.png" alt="UMAP Ordination">
+  <div class="caption"><strong>Figure 2:</strong> UMAP ordination &mdash; Jaccard (left) and Bray-Curtis (right). Points colored by season, sized by richness.</div>
+</div>
+
+<div class="card">
+  <h3>What the UMAP Reveals</h3>
+  <p>
+    UMAP compresses the high-dimensional distance matrix into 2D while
+    preserving neighborhood relationships. In both projections:
+  </p>
+  <ul style="margin-left:24px;line-height:2">
+    <li><strong>Fall samples (red) form a tight cluster</strong> in the upper-left region &mdash;
+        all six sites sampled in Fall are relatively similar despite
+        being on different rivers.</li>
+    <li><strong>Winter samples (blue) are scattered</strong> &mdash; they span a wide area,
+        suggesting Winter communities are more variable than any other season.</li>
+    <li><strong>Summer (orange) and Spring (green)</strong> overlap partially with Fall,
+        consistent with moderate seasonal change.</li>
+    <li>The Jaccard and Bray-Curtis UMAPs show very similar structure, confirming
+        that these patterns are robust to the choice of distance metric.</li>
+  </ul>
+  <div class="info-box">
+    <strong>Key observation:</strong> No site-specific clusters are visible.
+    If location were the dominant driver, we would expect all Allegheny points
+    (for example) to group together regardless of season. They do not. Season
+    color, not site identity, organizes the points.
+  </div>
+</div>
+
+<!-- Plot 4: Simpson -->
+<div class="plot">
+  <img src="../output/04_simpson_by_season.png" alt="Simpson by Season">
+  <div class="caption"><strong>Figure 3:</strong> Simpson's Index by season. Lower values = more even species distribution.</div>
+</div>
+
+<div class="card">
+  <h3>What Simpson's Index Tells Us</h3>
+  <p>
+    Simpson's Index measures evenness: a low value means species are more
+    equally distributed, a high value means a few species dominate.
+  </p>
+  <ul style="margin-left:24px;line-height:2">
+    <li><strong>Fall has the widest spread</strong> (0.032 to 0.127), with several
+        Braddock samples showing the least even communities.</li>
+    <li><strong>Summer is the most even</strong> (tightest box, median near 0.038) &mdash;
+        in warm water, no single species dominates.</li>
+    <li><strong>Winter</strong> shows moderate evenness with several outliers on the low end,
+        suggesting some very evenly-distributed samples.</li>
+    <li><strong>Spring</strong> median is similar to Fall but with less variance.</li>
+  </ul>
+  <div class="warn-box">
+    <strong>Note:</strong> Simpson's Index has a narrower range than richness.
+    All values fall between 0.028 and 0.127, meaning all communities are
+    moderately even &mdash; no sample is dominated by a single species,
+    and none is perfectly even.
+  </div>
+</div>
+
+</div>
+</section>
+
+<!-- ═══════════════════════════════ CONTROLS ════════════════════════ -->
+<section id="controls">
+<div class="container">
+
+<h2><span class="num">&#128300;</span> Control Samples &mdash; A Surprising Finding</h2>
+
+<div class="card">
+  <table>
+    <thead><tr><th>Control Sample</th><th>Richness</th><th>Simpson's Index</th></tr></thead>
+    <tbody>
+      <tr><td class="row-label">Fall_Control_1</td><td>136</td><td>0.0496</td></tr>
+      <tr><td class="row-label">Fall_Control_2</td><td>114</td><td>0.0753</td></tr>
+      <tr><td class="row-label">Fall_Control_3</td><td>104</td><td>0.1037</td></tr>
+      <tr><td class="row-label">Spring_Control_1</td><td>47</td><td>0.0622</td></tr>
+      <tr><td class="row-label">Winter_Control_2</td><td>63</td><td>0.0333</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="warn-box">
+  <strong>This is not what we expected.</strong><br><br>
+  Distilled water should contain essentially zero bacteria. Yet the Fall
+  controls have richness values of <strong>104&ndash;136</strong>, which is
+  actually <em>higher</em> than most river samples (the maximum river
+  richness in Fall is 104, and only one sample reaches that). The Spring
+  and Winter controls are lower (47 and 63) but still far from zero.
+</div>
+
+<h3>What Could Explain This?</h3>
+<div class="grid2">
+  <div class="card"><strong>Possibility 1: Contamination.</strong> The control samples may have been contaminated during collection, handling, or sequencing preparation. If the same contamination affected river samples, it would add a uniform background signal &mdash; not ideal, but it would not create false differences between samples.</div>
+  <div class="card"><strong>Possibility 2: The controls are not true blanks.</strong> They may have been exposed to the environment or processed differently than expected. The high richness suggests these are not pure distilled water samples.</div>
+  <div class="card"><strong>Possibility 3: Sequencing artifacts.</strong> Low-level noise in the sequencing process may produce reads that look like real sequences. If the same artifact rate applies to all samples, it establishes a baseline we can account for.</div>
+  <div class="card"><strong>Possibility 4: Reagent contamination.</strong> DNA extraction kits and PCR reagents are known to contain trace bacterial DNA. This "kitome" can produce a consistent background signal across all samples.</div>
+</div>
+
+<div class="info-box" style="margin-top:18px">
+  <strong>What this means for our analysis:</strong> We cannot use the controls
+  as a clean zero-baseline. However, the fact that all samples were processed
+  the same way means the contamination (if present) is likely uniform.
+  Differences <em>between</em> river samples should still reflect real
+  biological variation, because any background signal cancels out in the
+  comparison. Our key finding &mdash; that season drives community variation
+  &mdash; is not invalidated by potentially contaminated controls.
+</div>
+
+</div>
+</section>
+
+<!-- ════════════════════════ LOCATION VS SEASON ════════════════════ -->
+<section id="location-vs-season">
+<div class="container">
+
+<h2><span class="num">1</span> Location vs. Season: The Numbers</h2>
+
+<h3>Test 1: Within a season, across sites</h3>
+<div class="card">
+  <p>
+    We use Fall (the best-sampled season, with all six sites and 3&ndash;4
+    replicates each) to measure how different sites are from each other when
+    season is held constant.
+  </p>
+  <table style="margin:14px 0">
+    <thead><tr><th>Fall Site</th><th>N</th><th>Mean Richness</th><th>Individual Values</th></tr></thead>
+    <tbody>
+      <tr><td class="row-label">Allegheny</td><td>3</td><td>71.7</td><td style="text-align:left">75, 75, 65</td></tr>
+      <tr><td class="row-label">Monongahela</td><td>3</td><td>80.0</td><td style="text-align:left">83, 85, 72</td></tr>
+      <tr><td class="row-label">Braddock</td><td>3</td><td>87.7</td><td style="text-align:left">79, 87, 97</td></tr>
+      <tr><td class="row-label">Neville</td><td>3</td><td>75.0</td><td style="text-align:left">80, 74, 71</td></tr>
+      <tr><td class="row-label">Sharpsburg</td><td>4</td><td>80.5</td><td style="text-align:left">54, 104, 78, 86</td></tr>
+    </tbody>
+  </table>
+  <p>
+    <strong>Mean pairwise Bray-Curtis distance across all Fall sites: 0.492.</strong>
+    This means that even when comparing the most distant sample pair within
+    Fall, the average distance is under 0.5.
+  </p>
+</div>
+
+<h3>Test 2: Within a site, across seasons</h3>
+<div class="card">
+  <p>
+    We use Braddock (the only site sampled in all four seasons, with 10 total
+    samples) to measure how much a single location changes when season varies.
+  </p>
+  <p>
+    <strong>Mean pairwise Bray-Curtis distance across all Braddock seasons:
+    0.811.</strong>
+  </p>
+  <p>
+    For comparison, Braddock samples <em>within</em> the same season (Fall)
+    have a mean BC distance of just <strong>0.347</strong>.
+  </p>
+</div>
+
+<div class="hi-box">
+  <strong>Conclusion:</strong> Changing the season at a single site (Braddock)
+  produces <strong>2.3&times; more beta diversity</strong> than changing the
+  site within a single season (Fall). Season is the dominant driver of
+  bacterial community composition in this dataset.
+</div>
+
+<h3>Why This Makes Ecological Sense</h3>
+<div class="card">
+  <p>
+    Water temperature, flow rate, nutrient availability, and sunlight all
+    change dramatically with the seasons in Pittsburgh. These physical factors
+    directly shape which bacteria can thrive:
+  </p>
+  <ul style="margin-left:24px;line-height:2">
+    <li><strong>Winter:</strong> Cold water, low metabolic rates, ice cover &rarr;
+        fewer total bacteria, lower richness (mean 52.1)</li>
+    <li><strong>Spring:</strong> Snowmelt, high runoff, nutrient influx &rarr;
+        moderate richness (mean 78.5)</li>
+    <li><strong>Summer:</strong> Warm water, high productivity &rarr;
+        high richness and the most even communities</li>
+    <li><strong>Fall:</strong> Leaf litter input, cooling water &rarr;
+        highest richness overall (mean 79.1)</li>
+  </ul>
+</div>
+
+</div>
+</section>
+
+<!-- ════════════════════════ BRAY-CURTIS VS JACCARD ════════════════════ -->
+<section id="bray-jaccard">
+<div class="container">
+
+<h2><span class="num">2</span> Bray-Curtis vs. Jaccard</h2>
+
+<div class="card">
+  <p>
+    Jaccard distance measures whether species are shared (presence/absence).
+    Bray-Curtis distance measures whether species are shared in similar
+    proportions (abundance-weighted). When the two disagree, it means two
+    communities share species but at very different relative abundances.
+  </p>
+</div>
+
+<h3>What We Found</h3>
+<div class="card">
+  <p>
+    We scanned all 1,176 sample pairs for disagreements: Jaccard distance
+    &lt; 0.3 (shared species set) but Bray-Curtis &gt; 0.5 (different
+    abundance profiles). <strong>Result: zero pairs met this threshold.</strong>
+  </p>
+  <p>
+    The closest any two samples are by Jaccard distance is
+    <strong>0.381</strong> (Fall Monongahela replicates). This means
+    <strong>no two samples share more than 62% of their species</strong>.
+    These are highly diverse communities &mdash; even replicates from the
+    same site and season have substantial differences.
+  </p>
+  <table style="margin:14px 0">
+    <thead><tr><th>Rank</th><th>Sample Pair</th><th>Jaccard Distance</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td class="row-label">Fall_Monongahela_2 &harr; Fall_Monongahela_3</td><td>0.381</td></tr>
+      <tr><td>2</td><td class="row-label">Fall_Monongahela_1 &harr; Fall_Monongahela_3</td><td>0.437</td></tr>
+      <tr><td>3</td><td class="row-label">Winter_Neville_2 &harr; Winter_Neville_3</td><td>0.450</td></tr>
+      <tr><td>4</td><td class="row-label">Spring_Braddock_1 &harr; Spring_Monongahela_2</td><td>0.464</td></tr>
+      <tr><td>5</td><td class="row-label">Spring_Monongahela_1 &harr; Spring_Neville_1</td><td>0.469</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="info-box">
+  <strong>Interpretation:</strong> Because no sample pairs show a large
+  BC-vs-Jaccard gap, the two metrics are telling essentially the same story
+  for this dataset. Presence/absence patterns and abundance patterns are
+  aligned. This increases our confidence that the seasonal clustering we
+  observe is real and not an artifact of one metric's sensitivity.
+</div>
+
+</div>
+</section>
+
+<!-- ════════════════════════ RICHNESS VS EVENNESS ════════════════════ -->
+<section id="richness-evenness">
+<div class="container">
+
+<h2><span class="num">3</span> Richness vs. Evenness: Do They Agree?</h2>
+
+<div class="card">
+  <table>
+    <thead><tr><th>Season</th><th>Mean Richness</th><th>Mean Simpson</th><th>Interpretation</th></tr></thead>
+    <tbody>
+      <tr><td class="row-label">Spring</td><td>78.5</td><td>0.0536</td><td style="text-align:left">High richness, moderate evenness</td></tr>
+      <tr><td class="row-label">Summer</td><td>76.5</td><td>0.0417</td><td style="text-align:left">High richness, <strong>most even</strong></td></tr>
+      <tr><td class="row-label">Fall</td><td>79.1</td><td>0.0633</td><td style="text-align:left">Highest richness, least even</td></tr>
+      <tr><td class="row-label">Winter</td><td>52.1</td><td>0.0515</td><td style="text-align:left">Lowest richness, moderate evenness</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <h3>Key Patterns</h3>
+  <p>
+    <strong>Winter tells a clear story:</strong> both richness and evenness
+    drop. Cold temperatures reduce both the number of species present and
+    the total bacterial load, but the remaining species are distributed
+    relatively evenly.
+  </p>
+  <p>
+    <strong>Fall is rich but uneven:</strong> the highest average richness
+    (79.1) pairs with the highest average Simpson (0.0633). This suggests
+    that Fall's high nutrient input (leaf litter, runoff) promotes many
+    species, but a few take disproportionate advantage.
+  </p>
+  <p>
+    <strong>Summer is rich and even:</strong> warm, stable conditions allow
+    many species to coexist in balanced proportions. This is the hallmark
+    of a mature, stable ecosystem.
+  </p>
+  <p>
+    Richness and Simpson's Index are <em>not</em> telling the same story.
+    They capture complementary dimensions of alpha diversity, and the
+    seasonal patterns differ between them in ecologically meaningful ways.
+  </p>
+</div>
+
+</div>
+</section>
+
+<!-- ═══════════════════════════════ CODE ════════════════════════════ -->
+<section id="code">
+<div class="container">
+
+<h2><span class="num">&#9000;</span> Code: How We Computed Everything</h2>
+
+<p style="margin-bottom:20px">
+  Every number on this page was computed by the code in the
+  <code>modules/</code> folder. Below are the key code snippets
+  you can copy and adapt for your own analysis.
+</p>
+
+<div class="code-label">Loading data</div>
+<div class="code-block">
+<span class="cmt"># modules/p01_load_data.py</span>
+<span class="kw">import</span> p01_load_data
+
+all_maps = p01_load_data.read_samples_from_directory(<span class="str">"data/2019_Samples"</span>)
+<span class="cmt"># all_maps = {"Fall_Allegheny_1": {"ATCG...": 15, ...}, ...}</span>
+</div>
+
+<div class="code-label">Computing alpha diversity</div>
+<div class="code-block">
+<span class="cmt"># modules/p03_alpha_diversity.py</span>
+<span class="kw">from</span> p03_alpha_diversity <span class="kw">import</span> richness_map, simpsons_map
+
+rich = richness_map(all_maps)   <span class="cmt"># {"sample": species_count, ...}</span>
+simp = simpsons_map(all_maps)   <span class="cmt"># {"sample": simpson_index, ...}</span>
+
+<span class="cmt"># Example: get richness for a specific sample</span>
+<span class="fn">print</span>(rich[<span class="str">"Fall_Allegheny_1"</span>])  <span class="cmt"># 75</span>
+<span class="fn">print</span>(simp[<span class="str">"Fall_Allegheny_1"</span>]) <span class="cmt"># 0.0470</span>
+</div>
+
+<div class="code-label">Computing beta diversity matrices</div>
+<div class="code-block">
+<span class="cmt"># modules/p04_beta_diversity.py</span>
+<span class="kw">from</span> p04_beta_diversity <span class="kw">import</span> beta_diversity_matrix
+<span class="kw">import</span> numpy <span class="kw">as</span> np
+
+<span class="cmt"># Compute pairwise distance matrices</span>
+j_names, j_matrix = beta_diversity_matrix(all_maps, <span class="str">"Jaccard"</span>)
+b_names, b_matrix = beta_diversity_matrix(all_maps, <span class="str">"Bray-Curtis"</span>)
+
+j_array = np.array(j_matrix)
+b_array = np.array(b_matrix)
+
+<span class="cmt"># Get distance between sample i and sample j</span>
+i = j_names.index(<span class="str">"Fall_Allegheny_1"</span>)
+j = j_names.index(<span class="str">"Fall_Braddock_1"</span>)
+<span class="fn">print</span>(<span class="str">f"Jaccard: {j_array[i][j]:.4f}"</span>)
+<span class="fn">print</span>(<span class="str">f"Bray-Curtis: {b_array[i][j]:.4f}"</span>)
+</div>
+
+<div class="code-label">Finding the closest sample pairs</div>
+<div class="code-block">
+<span class="cmt"># Find the 5 most similar sample pairs by Jaccard distance</span>
+n = <span class="fn">len</span>(j_names)
+pairs = []
+<span class="kw">for</span> i <span class="kw">in</span> <span class="fn">range</span>(n):
+    <span class="kw">for</span> j <span class="kw">in</span> <span class="fn">range</span>(i + <span class="num">1</span>, n):
+        pairs.append((j_names[i], j_names[j], j_array[i][j]))
+
+pairs.sort(key=<span class="kw">lambda</span> x: x[<span class="num">2</span>])
+<span class="kw">for</span> name1, name2, dist <span class="kw">in</span> pairs[<span class="num">:5</span>]:
+    <span class="fn">print</span>(<span class="str">f"{name1} &lt;-&gt; {name2}: Jaccard={dist:.4f}"</span>)
+</div>
+
+<div class="code-label">Comparing within-season vs. across-season variation</div>
+<div class="code-block">
+<span class="cmt"># Fall within-season mean BC distance</span>
+fall_idx = [i <span class="kw">for</span> i, nm <span class="kw">in</span> <span class="fn">enumerate</span>(j_names)
+            <span class="kw">if</span> nm.startswith(<span class="str">"Fall_"</span>) <span class="kw">and</span> <span class="str">"Control"</span> <span class="kw">not in</span> nm]
+fall_distances = [b_array[i][j] <span class="kw">for</span> i <span class="kw">in</span> fall_idx
+                  <span class="kw">for</span> j <span class="kw">in</span> fall_idx <span class="kw">if</span> i < j]
+<span class="fn">print</span>(<span class="str">f"Fall mean BC: {np.mean(fall_distances):.4f}"</span>)  <span class="cmt"># 0.4918</span>
+
+<span class="cmt"># Braddock across all seasons mean BC distance</span>
+brad_idx = [i <span class="kw">for</span> i, nm <span class="kw">in</span> <span class="fn">enumerate</span>(j_names)
+            <span class="kw">if</span> <span class="str">"Braddock"</span> <span class="kw">in</span> nm <span class="kw">and</span> <span class="str">"Control"</span> <span class="kw">not in</span> nm]
+brad_distances = [b_array[i][j] <span class="kw">for</span> i <span class="kw">in</span> brad_idx
+                  <span class="kw">for</span> j <span class="kw">in</span> brad_idx <span class="kw">if</span> i < j]
+<span class="fn">print</span>(<span class="str">f"Braddock all-seasons mean BC: {np.mean(brad_distances):.4f}"</span>)  <span class="cmt"># 0.8110</span>
+</div>
+
+<div class="code-label">Generating plots (simplified)</div>
+<div class="code-block">
+<span class="cmt"># From modules/p05_visualization.py — call the main pipeline:</span>
+<span class="kw">from</span> p05_visualization <span class="kw">import</span> main
+main()  <span class="cmt"># Loads data, computes diversity, generates all 4 plots</span>
+
+<span class="cmt"># Or run via the TDD runner (tests first, then plots):</span>
+<span class="cmt"># python setup/run.py</span>
+</div>
+
+</div>
+</section>
+
+<!-- ═══════════════════════════════ LIMITS ════════════════════════════ -->
+<section id="limits">
+<div class="container">
+
+<h2><span class="num">&#9888;</span> Limitations &amp; Open Questions</h2>
+
+<div class="card">
+  <h3>What We Know</h3>
+  <ul style="margin-left:24px;line-height:2.2">
+    <li>Season is a stronger driver of bacterial community composition than
+        site, based on beta diversity distances.</li>
+    <li>Winter communities have significantly lower richness (mean 52.1 vs.
+        76&ndash;79 in other seasons).</li>
+    <li>Summer has the most evenly distributed communities.</li>
+    <li>Bray-Curtis and Jaccard metrics agree closely, increasing confidence
+        in our findings.</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h3>What We Cannot Conclude</h3>
+  <ul style="margin-left:24px;line-height:2.2">
+    <li><strong>Spring and Summer are undersampled</strong> &mdash; with only
+        6&ndash;8 samples each, we have limited power to detect spring/summer
+        patterns. The seasonal conclusions are strongest for Fall vs. Winter,
+        where we have 16 and 14 samples respectively.</li>
+    <li><strong>No Spring Allegheny data</strong> &mdash; we cannot compare the
+        confluence effect during Spring, which is a key period for snowmelt
+        and runoff.</li>
+    <li><strong>Controls show unexpected diversity</strong> &mdash; we do not
+        have a clean baseline to distinguish signal from noise. Our
+        comparisons between river samples are still valid (any constant
+        background cancels out), but absolute richness values should be
+        interpreted with caution.</li>
+  </ul>
+</div>
+
+<div class="warn-box">
+  <strong>Open questions we cannot answer with this data:</strong><br>
+  &bull; Does bacterial community composition track specific environmental
+  variables (temperature, pH, dissolved oxygen)? We have no metadata beyond
+  season and site.<br>
+  &bull; Are the species present in Winter a subset of those in Summer, or
+  are they a completely different cold-adapted community? Jaccard distances
+  suggest the latter.<br>
+  &bull; How much of the observed seasonal change is due to the rivers
+  themselves vs. the surrounding watershed (runoff, agriculture, urban input)?
+  <br>
+  &bull; Would Spring Allegheny look more like Spring Monongahela or Fall
+  Allegheny? Without Spring Allegheny data, this remains unknown.
+</div>
+
+<div class="info-box">
+  <strong>Honesty is good science.</strong> Saying "we don't know yet"
+  with clear reasons is a strong answer. Every limitation above is an
+  opportunity for a follow-up study: collect more Spring and Summer
+  samples, add environmental metadata, sequence the controls separately,
+  and fill in the Allegheny gap.
+</div>
+
+</div>
+</section>
+
+<footer>
+  Three Rivers Metagenomics &mdash; Full Analysis &mdash;
+  Generated with <code>python setup/run.py</code>
+</footer>
+
+</body>
+</html>

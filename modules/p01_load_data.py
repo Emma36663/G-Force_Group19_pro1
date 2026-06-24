@@ -1,3 +1,9 @@
+"""
+01 — 数据加载 / Data Loading
+============================
+Reads .txt sample files from the data directory and builds
+frequency maps: {sequence_string: count} for each water sample.
+"""
 import os
 
 
@@ -14,9 +20,10 @@ def read_samples_from_directory(directory: str) -> dict[str, dict[str, int]]:
     all_maps: dict[str, dict[str, int]] = {}
     for filename in os.listdir(directory):
         if filename.endswith(".txt"):
-            # Remove the file extension (".txt") to obtain the name of the sample
             sample_name = filename.replace(".txt", "")
-            all_maps[sample_name] = read_freq_map_from_file(os.path.join(directory, filename))
+            all_maps[sample_name] = read_freq_map_from_file(
+                os.path.join(directory, filename)
+            )
     return all_maps
 
 
@@ -36,11 +43,3 @@ def read_freq_map_from_file(filename: str) -> dict[str, int]:
             val = line.strip()
             freq_map[val] = freq_map.get(val, 0) + 1
     return freq_map
-
-
-def main() -> None:
-    pass
-
-
-if __name__ == "__main__":
-    main()
